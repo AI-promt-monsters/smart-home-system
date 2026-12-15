@@ -9,6 +9,6 @@ Academic project for the "Programming" course.
 - Web interface
 
 # Technologies
-C++
-Visual Studio
-GitHub
+- C++
+- Visual Studio
+- GitHub
