@@ -44,6 +44,7 @@ obj/x86/
 bld/
 [Oo]bj/
 [Oo]ut/
+/vcpkg_installed/
 [Ll]og/
 [Ll]ogs/
 
