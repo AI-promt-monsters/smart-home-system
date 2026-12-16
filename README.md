@@ -9,6 +9,7 @@ Academic project for the "Programming" course.
 - Web interface
 
 # Technologies
+- CMake
 - C++
 - Visual Studio
 - GitHub
