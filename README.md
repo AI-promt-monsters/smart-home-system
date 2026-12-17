@@ -36,8 +36,10 @@ Academic project for the "Programming" course.
 2. Set `VCPKG_ROOT` to that local vcpkg folder. For example:
 
    ```powershell
-   setx VCPKG_ROOT "C:\dev\vcpkg"
+   setx VCPKG_ROOT "C:\dev\vcpkg" 
    ```
+
+   The path is provided as an example. Specify the path to your vcpkg.
 
 3. Restart Visual Studio after setting the environment variable.
 
