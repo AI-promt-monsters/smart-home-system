@@ -1,0 +1,5 @@
+{
+  "name": "smart-home",
+  "builtin-baseline": "e4e116f290dc08017df15ff8e200d7e237597c14",
+  "dependencies": [ "brazier-core", "brazier-orm", "brazier-logger", "gtest" ]
+}
