@@ -22,9 +22,10 @@ Academic project for the "Programming" course.
 2) скачать CMake, vcpkg, postgre (ссылки даны ниже)
 3) после установки vcpkg нужно открыть консоль из папки vcpkg и выполнить команду bootstrap-vcpkg.bat 
 1. после этого у вас выполнится уже полноценная установка vcpkg файлов и нужно добавить папку vcpkg в PATH и добавить в ROOT
+4) так же внутри проекта лежит config-example.json, это пример конфига. Чтобы привести к работе, нужно скопировать содержимое этого файла, создать config.json и вставить скопированное в него.
 
 ## ссылки на источкини 
 
-https://cmake.org/download/ 
-https://github.com/microsoft/vcpkg 
-https://www.postgresql.org/download/	
+- https://cmake.org/download/ 
+- https://github.com/microsoft/vcpkg 
+- https://www.postgresql.org/download/	
