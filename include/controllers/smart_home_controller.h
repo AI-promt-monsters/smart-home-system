@@ -3,6 +3,13 @@
 #include "devices/device_manager.h"
 #include "sensors/sensor_manager.h"
 
+#include "devices/light.h"
+#include "devices/heater.h"
+#include "devices/air_conditioner.h"
+#include "devices/alarm.h"
+
+#include <atomic>
+
 #include <brazier/Router/Router.hpp>
 #include <boost/asio/awaitable.hpp>
 #include <boost/beast/http.hpp>
@@ -45,6 +52,59 @@ public:
                     result.push_back(sensor->toJson());
                 }
                 writeJson(response, boost::beast::http::status::ok, result);
+                co_return;
+            });
+
+        brazier::Router::add(boost::beast::http::verb::post, "/api/devices",
+            [this](const Request& request, Response& response, const RouteParams&)
+                -> boost::asio::awaitable<void> {
+                nlohmann::json body;
+                try {
+                    body = nlohmann::json::parse(request.body());
+                }
+                catch (const std::exception&) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Invalid JSON"}});
+                    co_return;
+                }
+
+                const std::string type = body.value("type", "");
+                const std::string name = body.value("name", "");
+                if (type.empty() || name.empty()) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Fields 'type' and 'name' are required"}});
+                    co_return;
+                }
+
+                static std::atomic_uint64_t counter{1};
+                const std::string id = std::to_string(counter.fetch_add(1));
+
+                std::shared_ptr<Device> device;
+                if (type == "light") {
+                    device = std::make_shared<Light>(id, name);
+                }
+                else if (type == "heater") {
+                    device = std::make_shared<Heater>(id, name);
+                }
+                else if (type == "air_conditioner") {
+                    device = std::make_shared<AirConditioner>(id, name);
+                }
+                else if (type == "alarm") {
+                    device = std::make_shared<Alarm>(id, name);
+                }
+                else {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Unknown device type: " + type}});
+                    co_return;
+                }
+
+                if (!devices_.registerDevice(device)) {
+                    writeJson(response, boost::beast::http::status::internal_server_error,
+                        {{"error", "Failed to register device"}});
+                    co_return;
+                }
+
+                writeJson(response, boost::beast::http::status::created, device->toJson());
                 co_return;
             });
 

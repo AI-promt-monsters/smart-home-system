@@ -22,9 +22,20 @@ find_package(brazier-orm    CONFIG REQUIRED)
 find_package(brazier-logger CONFIG REQUIRED)
 
 # Add source to this project's executable.
-add_executable (smart-home "smart-home.cpp" "smart-home.h" "include/devices/device.h" "include/devices/device_manager.h" "include/sensors/sensor.h" "include/sensors/sensor_manager.h" "include/automation/scenario.h" "include/controllers/smart_home_controller.h" "include/devices/device.h")
+add_executable (smart-home "smart-home.cpp" "smart-home.h"
+    "include/devices/device.h"
+    "include/devices/device_manager.h"
+    "include/devices/light.h"
+    "include/devices/heater.h"
+    "include/devices/air_conditioner.h"
+    "include/devices/alarm.h"
+    "include/sensors/sensor.h"
+    "include/sensors/sensor_manager.h"
+    "include/automation/scenario.h"
+    "include/controllers/smart_home_controller.h"
+)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE 
+target_link_libraries(${PROJECT_NAME} PRIVATE
     ${BRAZIER}
 )
 
