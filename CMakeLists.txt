@@ -50,6 +50,14 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
+add_custom_target(smart-home-frontend ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/frontend"
+        "${CMAKE_CURRENT_BINARY_DIR}/frontend"
+    COMMENT "Copying SmartHome frontend into the build directory"
+)
+add_dependencies(smart-home smart-home-frontend)
+
 set_target_properties(smart-home PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON

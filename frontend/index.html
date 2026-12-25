@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>SmartHome — управление домом</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/script.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="/" aria-label="SmartHome, главная">
+                <span class="brand-mark" aria-hidden="true">S</span>
+                <span>SmartHome</span>
+            </a>
+            <div class="connection" id="connection-status" role="status" aria-live="polite">
+                <span class="connection-dot" aria-hidden="true"></span>
+                <span id="connection-label">Подключаемся к серверу…</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="welcome-row">
+            <div>
+                <p class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p>
+                <h1>Ваш умный дом</h1>
+                <p class="subtitle">Устройства, датчики и автоматизация — в одном месте.</p>
+            </div>
+            <div class="power-card" aria-live="polite">
+                <span class="power-icon" aria-hidden="true">⚡</span>
+                <div>
+                    <span class="power-caption">Текущая мощность</span>
+                    <strong id="total-power">— <small>Вт</small></strong>
+                </div>
+            </div>
+        </section>
+
+        <div id="notifications" class="notifications" aria-live="polite" aria-atomic="true"></div>
+
+        <section class="section-block" aria-labelledby="devices-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">УПРАВЛЕНИЕ</p>
+                    <h2 id="devices-heading">Устройства <span class="count" id="device-count">0</span></h2>
+                </div>
+            </div>
+            <form class="create-form" id="device-form">
+                <label class="field grow">
+                    <span>Название</span>
+                    <input name="name" type="text" maxlength="80" placeholder="Например, Лампа в гостиной" required>
+                </label>
+                <label class="field">
+                    <span>Тип устройства</span>
+                    <select name="type" required>
+                        <option value="light">Лампа</option>
+                        <option value="heater">Обогреватель</option>
+                        <option value="air_conditioner">Кондиционер</option>
+                        <option value="alarm">Сигнализация</option>
+                    </select>
+                </label>
+                <button class="button button-primary" type="submit">Добавить устройство</button>
+            </form>
+            <div class="card-grid" id="devices-list" aria-live="polite">
+                <p class="loading-state">Загружаем устройства…</p>
+            </div>
+        </section>
+
+        <section class="section-block" aria-labelledby="sensors-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">ОКРУЖЕНИЕ</p>
+                    <h2 id="sensors-heading">Датчики <span class="count" id="sensor-count">0</span></h2>
+                </div>
+                <span class="refresh-note">Обновление каждые 2 секунды</span>
+            </div>
+            <form class="create-form" id="sensor-form">
+                <label class="field grow">
+                    <span>Название</span>
+                    <input name="name" type="text" maxlength="80" placeholder="Например, Температура в спальне" required>
+                </label>
+                <label class="field">
+                    <span>Тип датчика</span>
+                    <select name="type" required>
+                        <option value="temperature">Температура</option>
+                        <option value="humidity">Влажность</option>
+                        <option value="motion">Движение</option>
+                        <option value="light">Освещённость</option>
+                    </select>
+                </label>
+                <button class="button button-primary" type="submit">Добавить датчик</button>
+            </form>
+            <div class="card-grid" id="sensors-list" aria-live="polite">
+                <p class="loading-state">Загружаем датчики…</p>
+            </div>
+        </section>
+
+        <section class="section-block" aria-labelledby="scenarios-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">АВТОМАТИЗАЦИЯ</p>
+                    <h2 id="scenarios-heading">Сценарии <span class="count" id="scenario-count">0</span></h2>
+                </div>
+            </div>
+            <form class="scenario-form" id="scenario-form">
+                <label class="field full-width">
+                    <span>Название сценария</span>
+                    <input name="name" type="text" maxlength="80" placeholder="Например, Автоматическое охлаждение" required>
+                </label>
+                <label class="field">
+                    <span>Датчик</span>
+                    <select name="sensor_id" id="scenario-sensor" required></select>
+                </label>
+                <label class="field">
+                    <span>Условие срабатывания</span>
+                    <select name="operator" id="scenario-operator" required>
+                        <option value=">=">Значение не ниже порога</option>
+                        <option value="<=">Значение не выше порога</option>
+                        <option value="motion_detected">Обнаружено движение</option>
+                    </select>
+                </label>
+                <label class="field" id="threshold-field">
+                    <span>Пороговое значение</span>
+                    <input name="value" id="scenario-threshold" type="number" step="any" placeholder="Например, 28" required>
+                </label>
+                <label class="field">
+                    <span>Действие</span>
+                    <select name="action_type" required>
+                        <option value="turn_on">Включить</option>
+                        <option value="turn_off">Выключить</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Цель</span>
+                    <select name="target_mode" id="scenario-target-mode" required>
+                        <option value="type">Все устройства типа</option>
+                        <option value="id">Конкретное устройство</option>
+                    </select>
+                </label>
+                <label class="field" id="target-field">
+                    <span id="target-label">Тип устройства</span>
+                    <select name="target_value" id="scenario-target-value" required></select>
+                </label>
+                <label class="field">
+                    <span>Дополнительное условие</span>
+                    <select name="device_state">
+                        <option value="">Без условия</option>
+                        <option value="on">Только если устройство включено</option>
+                        <option value="off">Только если устройство выключено</option>
+                    </select>
+                </label>
+                <div class="scenario-submit full-width">
+                    <p class="form-hint" id="scenario-form-hint">Сценарий проверяется автоматически примерно раз в секунду.</p>
+                    <button class="button button-primary" id="scenario-submit" type="submit">Создать сценарий</button>
+                </div>
+            </form>
+            <div class="card-grid" id="scenarios-list" aria-live="polite">
+                <p class="loading-state">Загружаем сценарии…</p>
+            </div>
+        </section>
+
+        <section class="section-block" aria-labelledby="energy-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">МОНИТОРИНГ</p>
+                    <h2 id="energy-heading">Энергопотребление</h2>
+                </div>
+                <span class="refresh-note">Текущая мощность, не кВт·ч</span>
+            </div>
+            <div class="energy-panel">
+                <div class="energy-total">
+                    <span>Всего сейчас</span>
+                    <strong id="energy-total">— <small>Вт</small></strong>
+                </div>
+                <div class="energy-list" id="energy-list" aria-live="polite">
+                    <p class="loading-state">Загружаем данные…</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="page-footer">SmartHome · данные обновляются с сервера</footer>
+    </main>
+</body>
+</html>
