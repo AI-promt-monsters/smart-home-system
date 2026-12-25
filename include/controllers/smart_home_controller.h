@@ -2,6 +2,8 @@
 
 #include "devices/device_manager.h"
 #include "sensors/sensor_manager.h"
+#include "automation/energy_meter.h"
+#include "automation/scenario_engine.h"
 
 #include "devices/light.h"
 #include "devices/heater.h"
@@ -20,8 +22,10 @@
 #include <nlohmann/json.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace smart_home {
 
@@ -43,7 +47,7 @@ public:
             [this](const Request&, Response& response, const RouteParams&) -> boost::asio::awaitable<void> {
                 auto result = nlohmann::json::array();
                 for (const auto& device : devices_.getAllDevices()) {
-                    result.push_back(device->toJson());
+                    result.push_back(scenarioEngine_.getDeviceJson(device));
                 }
                 writeJson(response, boost::beast::http::status::ok, result);
                 co_return;
@@ -108,7 +112,8 @@ public:
                     co_return;
                 }
 
-                writeJson(response, boost::beast::http::status::created, device->toJson());
+                writeJson(response, boost::beast::http::status::created,
+                    scenarioEngine_.getDeviceJson(device));
                 co_return;
             });
 
@@ -160,9 +165,82 @@ public:
                 co_return;
             });
 
+        brazier::Router::add(boost::beast::http::verb::get, "/api/scenarios",
+            [this](const Request&, Response& response, const RouteParams&) -> boost::asio::awaitable<void> {
+                auto result = nlohmann::json::array();
+                for (const auto& scenario : scenarioEngine_.getScenarios()) {
+                    result.push_back(scenario.toJson());
+                }
+                writeJson(response, boost::beast::http::status::ok, result);
+                co_return;
+            });
+
+        brazier::Router::add(boost::beast::http::verb::post, "/api/scenarios",
+            [this](const Request& request, Response& response, const RouteParams&)
+                -> boost::asio::awaitable<void> {
+                nlohmann::json body;
+                try {
+                    body = nlohmann::json::parse(request.body());
+                }
+                catch (const nlohmann::json::parse_error&) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Invalid JSON"}});
+                    co_return;
+                }
+
+                std::string error;
+                auto scenario = Scenario::fromJson(body, error);
+                if (!scenario) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", error}});
+                    co_return;
+                }
+
+                const auto sensor = sensors_.getSensorById(scenario->getTrigger().sensorId);
+                if (!sensor) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Trigger sensor not found"}});
+                    co_return;
+                }
+                const bool motionTrigger = scenario->getTrigger().operation
+                    == ScenarioTriggerOperator::MotionDetected;
+                if (motionTrigger != (sensor->getType() == "motion")) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Trigger operator does not match sensor type"}});
+                    co_return;
+                }
+
+                if (scenario->getAction().targetId
+                    && !devices_.getDeviceById(*scenario->getAction().targetId)) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        {{"error", "Target device not found"}});
+                    co_return;
+                }
+
+                auto created = scenarioEngine_.addScenario(std::move(*scenario));
+                if (!created) {
+                    writeJson(response, boost::beast::http::status::internal_server_error,
+                        {{"error", "Failed to create scenario"}});
+                    co_return;
+                }
+                writeJson(response, boost::beast::http::status::created, created->toJson());
+                co_return;
+            });
+
+        registerScenarioToggle("/api/scenarios/:id/enable", true);
+        registerScenarioToggle("/api/scenarios/:id/disable", false);
+
+        brazier::Router::add(boost::beast::http::verb::get, "/api/energy/summary",
+            [this](const Request&, Response& response, const RouteParams&) -> boost::asio::awaitable<void> {
+                writeJson(response, boost::beast::http::status::ok,
+                    EnergyMeter::summarize(devices_.getAllDevices()));
+                co_return;
+            });
+
         registerDeviceAction("/api/devices/:id/on", true);
         registerDeviceAction("/api/devices/:id/off", false);
         routesRegistered_ = true;
+        scenarioEngine_.start(devices_, sensors_);
     }
 
 private:
@@ -172,6 +250,23 @@ private:
         response.set(boost::beast::http::field::content_type, "application/json");
         response.body() = body.dump();
         response.prepare_payload();
+    }
+
+    void registerScenarioToggle(const std::string& path, bool enabled) {
+        brazier::Router::add(boost::beast::http::verb::post, path,
+            [this, enabled](const Request&, Response& response, const RouteParams& params)
+                -> boost::asio::awaitable<void> {
+                const auto id = params.find("id");
+                const auto scenario = id == params.end()
+                    ? std::nullopt : scenarioEngine_.setScenarioEnabled(id->second, enabled);
+                if (!scenario) {
+                    writeJson(response, boost::beast::http::status::not_found,
+                        {{"error", "Scenario not found"}});
+                    co_return;
+                }
+                writeJson(response, boost::beast::http::status::ok, scenario->toJson());
+                co_return;
+            });
     }
 
     void registerDeviceAction(const std::string& path, bool enabled) {
@@ -186,19 +281,16 @@ private:
                     co_return;
                 }
 
-                if (enabled) {
-                    device->turnOn();
-                }
-                else {
-                    device->turnOff();
-                }
-                writeJson(response, boost::beast::http::status::ok, device->toJson());
+                scenarioEngine_.setDeviceState(device, enabled);
+                writeJson(response, boost::beast::http::status::ok,
+                    scenarioEngine_.getDeviceJson(device));
                 co_return;
             });
     }
 
     DeviceManager& devices_;
     SensorManager& sensors_;
+    ScenarioEngine scenarioEngine_;
     bool routesRegistered_ = false;
 };
 

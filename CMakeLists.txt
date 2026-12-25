@@ -32,11 +32,17 @@ add_executable (smart-home "smart-home.cpp" "smart-home.h"
     "include/sensors/sensor.h"
     "include/sensors/sensor_manager.h"
     "include/automation/scenario.h"
+    "include/automation/scenario_engine.h"
+    "include/automation/energy_meter.h"
     "include/controllers/smart_home_controller.h"
     "include/sensors/humidity_sensor.h" 
     "include/sensors/light_sensor.h" 
     "include/sensors/motion_sensor.h"
     "include/sensors/temperature_sensor.h")
+
+if(MSVC)
+    target_compile_options(smart-home PRIVATE /EHsc)
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${BRAZIER}
@@ -44,8 +50,33 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET smart-home PROPERTY CXX_STANDARD 20)
+add_custom_target(smart-home-frontend ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/frontend"
+        "${CMAKE_CURRENT_BINARY_DIR}/frontend"
+    COMMENT "Copying SmartHome frontend into the build directory"
+)
+add_dependencies(smart-home smart-home-frontend)
+
+set_target_properties(smart-home PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(GTest CONFIG REQUIRED)
+    add_executable(smart-home-issue3-tests "tests/issue3_tests.cpp")
+    target_include_directories(smart-home-issue3-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_link_libraries(smart-home-issue3-tests PRIVATE ${BRAZIER} GTest::gtest_main)
+    set_target_properties(smart-home-issue3-tests PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED ON
+    )
+    if(MSVC)
+        target_compile_options(smart-home-issue3-tests PRIVATE /EHsc)
+    endif()
+    add_test(NAME smart-home-issue3-tests COMMAND smart-home-issue3-tests)
 endif()
 
-# TODO: Add tests and install targets if needed.
+# TODO: Add install targets if needed.
