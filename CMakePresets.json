@@ -10,7 +10,9 @@
           "cacheVariables": {
             "CMAKE_TOOLCHAIN_FILE": "F:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake",
             "CMAKE_C_COMPILER": "cl.exe",
-            "CMAKE_CXX_COMPILER": "cl.exe"
+            "CMAKE_CXX_COMPILER": "cl.exe",
+            "CMAKE_CXX_STANDARD": "20",
+            "CMAKE_CXX_STANDARD_REQUIRED": "ON"
           },
             "condition": {
                 "type": "equals",

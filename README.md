@@ -8,6 +8,15 @@ Academic project for the "Programming" course.
 - Energy consumption monitoring
 - Web interface
 
+## Automation and power API
+
+- `GET /api/scenarios` lists scenarios; `POST /api/scenarios` creates one.
+- `POST /api/scenarios/{id}/enable` and `/disable` control a scenario.
+- Triggers support `>=`, `<=`, and `motion_detected`. Numeric readings use `reading.value`; motion readings use `reading.motion`.
+- Actions use `turn_on` or `turn_off` and exactly one of `target_id` or `target_type`. Optional `condition.device_state` accepts `on` or `off`.
+- The scenario engine evaluates sensors about once per second and only reacts to threshold crossings or a false-to-true motion transition.
+- `GET /api/energy/summary` reports current power in watts (`total_watts` and per-device values); it does not report accumulated energy.
+
 # Technologies
 - CMake
 - C++
