@@ -7,6 +7,10 @@
 #include "devices/heater.h"
 #include "devices/air_conditioner.h"
 #include "devices/alarm.h"
+#include "sensors/temperature_sensor.h"
+#include "sensors/humidity_sensor.h"
+#include "sensors/motion_sensor.h"
+#include "sensors/light_sensor.h"
 
 #include <atomic>
 
@@ -105,6 +109,54 @@ public:
                 }
 
                 writeJson(response, boost::beast::http::status::created, device->toJson());
+                co_return;
+            });
+
+        brazier::Router::add(boost::beast::http::verb::post, "/api/sensors",
+            [this](const Request& request, Response& response, const RouteParams&)
+            -> boost::asio::awaitable<void> {
+                nlohmann::json body;
+                try {
+                    body = nlohmann::json::parse(request.body());
+                }
+                catch (const std::exception&) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        { {"error", "Invalid JSON"} });
+                    co_return;
+                }
+                const std::string type = body.value("type", "");
+                const std::string name = body.value("name", "");
+                if (type.empty() || name.empty()) {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        { {"error", "Fields 'type' and 'name' are required"} });
+                    co_return;
+                }
+                static std::atomic_uint64_t sensorCounter{ 1 };
+                const std::string id = std::to_string(sensorCounter.fetch_add(1));
+                std::shared_ptr<Sensor> sensor;
+                if (type == "temperature") {
+                    sensor = std::make_shared<TemperatureSensor>(id, name);
+                }
+                else if (type == "humidity") {
+                    sensor = std::make_shared<HumiditySensor>(id, name);
+                }
+                else if (type == "motion") {
+                    sensor = std::make_shared<MotionSensor>(id, name);
+                }
+                else if (type == "light") {
+                    sensor = std::make_shared<LightSensor>(id, name);
+                }
+                else {
+                    writeJson(response, boost::beast::http::status::bad_request,
+                        { {"error", "Unknown sensor type: " + type} });
+                    co_return;
+                }
+                if (!sensors_.registerSensor(sensor)) {
+                    writeJson(response, boost::beast::http::status::internal_server_error,
+                        { {"error", "Failed to register sensor"} });
+                    co_return;
+                }
+                writeJson(response, boost::beast::http::status::created, sensor->toJson());
                 co_return;
             });
 

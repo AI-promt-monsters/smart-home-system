@@ -33,7 +33,10 @@ add_executable (smart-home "smart-home.cpp" "smart-home.h"
     "include/sensors/sensor_manager.h"
     "include/automation/scenario.h"
     "include/controllers/smart_home_controller.h"
-)
+    "include/sensors/humidity_sensor.h" 
+    "include/sensors/light_sensor.h" 
+    "include/sensors/motion_sensor.h"
+    "include/sensors/temperature_sensor.h")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${BRAZIER}
